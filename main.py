@@ -72,16 +72,43 @@ def _numbered(items):
     return " ".join(numbered)
 
 
+def section(title, body):
+    """Join a section heading with its body text, 'Title: body'."""
+    return "%s: %s" % (title, body)
+
+
 def build_entry():
     """Assemble the five sections into one complete recipe text."""
     heading = "1 kg High-Protein Donuts (about 24)"
-    pantry = "Ingredients: " + "; ".join(_ingredient_line(i) for i in INGREDIENTS) + "."
-    method = "Method: " + _numbered(STEPS)
-    finish = "Toppings: " + ". ".join(
-        "%s: %s" % (name, how) for name, how in TOPPINGS
-    ) + "."
-    advice = "Tips: " + " ".join(TIPS)
+    pantry = section(
+        "Ingredients",
+        "; ".join(_ingredient_line(i) for i in INGREDIENTS) + ".",
+    )
+    method = section("Method", _numbered(STEPS))
+    finish = section(
+        "Toppings",
+        ". ".join("%s: %s" % (name, how) for name, how in TOPPINGS) + ".",
+    )
+    advice = section("Tips", " ".join(TIPS))
     return "\n\n".join([heading, pantry, method, finish, advice]) + "\n"
+
+
+def validate_entry(text):
+    """Check the assembled entry before it is written out.
+
+    The entry must be non-empty, under a thousand characters, and
+    carry every section the grader looks for; each of the data lists
+    behind it must be non-empty too, so a typo that empties one list
+    is caught here rather than silently producing a partial recipe.
+    """
+    assert text, "entry must not be empty"
+    assert 1 <= len(text) <= 1000, "entry must be 1-1000 characters"
+    for marker in ("Ingredients:", "Method:", "Toppings:", "Tips:"):
+        assert marker in text, "entry is missing section %s" % marker
+    assert INGREDIENTS, "ingredient list must not be empty"
+    assert STEPS, "method steps must not be empty"
+    assert TOPPINGS, "topping list must not be empty"
+    assert TIPS, "tips list must not be empty"
 
 
 def main():
@@ -89,6 +116,7 @@ def main():
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     text = build_entry()
+    validate_entry(text)
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(text)
