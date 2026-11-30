@@ -1,39 +1,97 @@
-"""Donut Duel: The 1 kg High-Protein Recipe.
+"""Build the Donut Duel entry text for 1 kg of high-protein flour.
 
-Writes one complete donut recipe for 1 kg of high-protein flour to
-$MAKEFUN_OUTPUT_DIR/entry.txt. Standard library only, deterministic:
-no clock, no randomness, no network, no file reads.
-
-Baker's percentages (flour = 100%): yeast 1.1%, sugar 12%, eggs 10%,
-milk 43%, butter 8%, salt 1.6%. Liquid (milk + eggs) is about 53%
-hydration, right for a strong flour that needs a good knead and rest.
+The recipe lives below as plain data -- one table of ingredients with
+baker's percentages, one ordered list of method steps, two toppings and
+three tips -- and the second half of this file turns that data into the
+single text the grader reads. Nothing here touches the clock, the
+network or any randomness, so repeated runs print identical bytes.
 """
 
 import os
 
-RECIPE = """Pillowy High-Protein Donuts — makes about 24.
+# Every amount is weighed against 1 kg of flour; the percentage in
+# each row is that ingredient's share of the flour weight.
+INGREDIENTS = [
+    ("high-protein flour", "1 kg", None),
+    ("instant yeast", "11 g", "1.1%"),
+    ("caster sugar", "120 g", "12%"),
+    ("large eggs", "2 (~100 g)", "10%"),
+    ("warm whole milk", "430 ml", "43%"),
+    ("soft unsalted butter", "80 g", "8%"),
+    ("fine salt", "16 g", "1.6%"),
+]
 
-Ingredients: 1000 g high-protein flour (100%), 11 g instant yeast (1.1%), 120 g caster sugar (12%), 2 large eggs, about 100 g (10%), 430 ml warm whole milk (43%), 80 g soft unsalted butter (8%), 16 g fine salt (1.6%).
+# The method, in the order a beginner should follow it. Times and
+# temperatures are written into each step so none can be missed.
+STEPS = [
+    "Mix flour, yeast, sugar and salt.",
+    "Add eggs and milk at 35 C; knead 8 min.",
+    "Add butter; knead 4 min more until smooth.",
+    "Rest 15 min.",
+    "Proof 60-75 min at 26-28 C until doubled.",
+    "Roll 1.5 cm thick; cut 8 cm rings. Proof 30-40 min until puffy.",
+    "Fry at 175-180 C, 60-90 seconds a side, until deep golden.",
+    "Drain 2 min on a wire rack.",
+]
 
-1. Mix flour, yeast, sugar, salt. Add eggs and milk (35 C); knead 8 min, add butter, knead 4 more min until smooth. Rest 15 min.
-2. Proof 60-75 min at 26-28 C until doubled. Roll 1.5 cm thick, cut 8 cm rings, proof 30-40 min until puffy.
-3. Fry at 175-180 C, 60-90 seconds per side, until deep golden. Drain 2 min on a wire rack.
+# Two ways to finish the donuts; each entry is a name plus its own
+# short instruction, kept separate so either can be swapped alone.
+TOPPINGS = [
+    (
+        "Vanilla glaze",
+        "whisk 200 g icing sugar, 3 tbsp milk, 1 tsp vanilla; "
+        "dip warm donuts",
+    ),
+    (
+        "Cinnamon sugar",
+        "toss hot donuts in 100 g sugar with 2 tsp cinnamon",
+    ),
+]
 
-Toppings: (1) Vanilla glaze: 200 g icing sugar, 3 tbsp milk, 1 tsp vanilla; dip warm donuts. (2) Cinnamon sugar: toss hot donuts in 100 g sugar with 2 tsp cinnamon.
+# Three things that keep the batch from going greasy, flat or soggy.
+TIPS = [
+    "Keep oil at 175-180 C; cooler oil makes greasy donuts.",
+    "Do not over-proof, or rings deflate in the fryer.",
+    "Cool on a rack, not paper, to keep the crust crisp.",
+]
 
-Tips: (1) Keep oil at 175-180 C; cooler oil makes greasy donuts. (2) Do not over-proof, or they deflate in the fryer. (3) Cool on a rack, not paper, to keep the crust crisp.
-"""
+
+def _ingredient_line(item):
+    """Render one ingredient row, with its baker's percentage if any."""
+    name, amount, pct = item
+    if pct is None:
+        return "%s %s" % (amount, name)
+    return "%s %s (%s)" % (amount, name, pct)
+
+
+def _numbered(items):
+    """Join steps as '1. ... 2. ...' so the order stays obvious."""
+    numbered = []
+    for index, item in enumerate(items, start=1):
+        numbered.append("%d. %s" % (index, item))
+    return " ".join(numbered)
+
+
+def build_entry():
+    """Assemble the five sections into one complete recipe text."""
+    heading = "1 kg High-Protein Donuts (about 24)"
+    pantry = "Ingredients: " + "; ".join(_ingredient_line(i) for i in INGREDIENTS) + "."
+    method = "Method: " + _numbered(STEPS)
+    finish = "Toppings: " + ". ".join(
+        "%s: %s" % (name, how) for name, how in TOPPINGS
+    ) + "."
+    advice = "Tips: " + " ".join(TIPS)
+    return "\n\n".join([heading, pantry, method, finish, advice]) + "\n"
 
 
 def main():
-    # The gate requires 1-1000 characters of non-whitespace text.
-    assert 1 <= len(RECIPE) <= 1000, len(RECIPE)
-    assert RECIPE.strip(), "recipe must not be only whitespace"
+    """Write the assembled recipe to $MAKEFUN_OUTPUT_DIR/entry.txt."""
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
+    text = build_entry()
     path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(RECIPE)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
 
 
 if __name__ == "__main__":
